@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  SITE_URL: https://futuresre.github.io
+  SITE_URL: https://shyam-wasankar.github.io
 
 jobs:
   frontend:

@@ -5,7 +5,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 
 const dist = path.resolve(process.argv[2] || 'client/dist');
-const SITE = (process.env.VITE_SITE_URL || 'https://futuresre.github.io').replace(/\/$/, '');
+const SITE = (process.env.VITE_SITE_URL || 'https://shyam-wasankar.github.io').replace(/\/$/, '');
 const BUDGET_KB = Number(process.env.JS_BUDGET_KB || 150); // largest JS file, gzipped
 
 const failures = [];
