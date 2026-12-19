@@ -25,7 +25,7 @@ export default function SkillsSection() {
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-mist text-forest transition group-hover:bg-forest group-hover:text-ivory">
                   <Icon name={s.icon} size={21} />
                 </span>
-                <span className="font-mono text-[11px] text-sage">{String(i + 1).padStart(2, '0')}</span>
+                <span className="font-mono text-[11px] text-sage-ink">{String(i + 1).padStart(2, '0')}</span>
               </div>
               <h3 className="mt-6 font-serif text-[1.55rem] leading-tight text-ink">{s.title}</h3>
               <p className="mt-2 text-[14.5px] leading-relaxed text-mute">{s.text}</p>

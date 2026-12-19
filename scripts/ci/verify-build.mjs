@@ -37,22 +37,33 @@ if (fs.existsSync(path.join(dist, 'index.html'))) {
     catch (e) { fail(`JSON-LD is invalid: ${e.message}`); }
   }
 
-  // 4. Google verification tag, only checked when a code is configured
+  // 4. Search-engine verification tags, only checked when a code is configured
   if (process.env.VITE_GOOGLE_SITE_VERIFICATION) {
     html.includes(process.env.VITE_GOOGLE_SITE_VERIFICATION) ? ok('Google verification tag present') : fail('Google verification tag missing');
   }
+  if (process.env.VITE_BING_SITE_VERIFICATION) {
+    html.includes(`<meta name="msvalidate.01" content="${process.env.VITE_BING_SITE_VERIFICATION}"`) ? ok('Bing verification tag present') : fail('Bing verification tag missing');
+  }
+
+  // 5. Pre-rendered content: crawlers must get the page without running JS
+  const body = html.slice(html.indexOf('<div id="root">'));
+  const h1s = body.match(/<h1[\s>][\s\S]*?<\/h1>/g) || [];
+  h1s.length === 1 && h1s[0].includes('Shyam Rajendra Wasankar') ? ok('pre-rendered: exactly one <h1> with the full name') : fail(`expected one pre-rendered <h1> with the full name, found ${h1s.length}`);
+  (body.match(/<h2[\s>]/g) || []).length >= 6 ? ok('pre-rendered: section headings present') : fail('pre-rendered section <h2> headings missing');
+  /<img(?![^>]*\balt="[^"]+")[^>]*>/.test(body) ? fail('an <img> has no descriptive alt text') : ok('every <img> has alt text');
+  /(Years Experience|Incidents Resolved)/.test(body) && !/>0(\.0)?<span[^>]*>\+/.test(body) ? ok('pre-rendered stats show real figures') : fail('pre-rendered stats show 0');
 }
 
-// 5. 404 page must not be indexed
+// 6. 404 page must not be indexed
 if (fs.existsSync(path.join(dist, '404.html'))) {
   read('404.html').includes('<meta name="robots" content="noindex"') ? ok('404.html is noindex') : fail('404.html is indexable');
 }
 
-// 6. Sitemap and robots point at the real site
+// 7. Sitemap and robots point at the real site
 if (fs.existsSync(path.join(dist, 'sitemap.xml'))) read('sitemap.xml').includes(`<loc>${SITE}/</loc>`) ? ok('sitemap lists the home page') : fail('sitemap does not list the site URL');
 if (fs.existsSync(path.join(dist, 'robots.txt'))) read('robots.txt').includes(`Sitemap: ${SITE}/sitemap.xml`) ? ok('robots.txt references the sitemap') : fail('robots.txt has no sitemap line');
 
-// 7. Performance budget
+// 8. Performance budget
 const assets = path.join(dist, 'assets');
 if (fs.existsSync(assets)) {
   const js = fs.readdirSync(assets).filter((f) => f.endsWith('.js')).map((f) => ({ f, kb: zlib.gzipSync(fs.readFileSync(path.join(assets, f))).length / 1024 })).sort((a, b) => b.kb - a.kb);
@@ -61,7 +72,7 @@ if (fs.existsSync(assets)) {
   js[0].kb <= BUDGET_KB ? ok(`largest JS file within ${BUDGET_KB} KB budget`) : fail(`${js[0].f} is ${js[0].kb.toFixed(1)} KB gzipped (budget ${BUDGET_KB} KB)`);
 }
 
-// 8. No secrets in the public build
+// 9. No secrets in the public build
 const SECRET_PATTERNS = [/SMTP_PASS/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bgh[pousr]_[A-Za-z0-9]{30,}\b/, /\bAKIA[0-9A-Z]{16}\b/, /\bxox[baprs]-[A-Za-z0-9-]{10,}/];
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 let leaks = 0;

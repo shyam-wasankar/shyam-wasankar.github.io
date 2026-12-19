@@ -38,6 +38,7 @@ jobs:
           VITE_SITE_URL: ${{ vars.SITE_URL || env.SITE_URL }}
           VITE_GITHUB_URL: https://github.com/${{ github.repository_owner }}
           VITE_GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          VITE_BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
           VITE_WEB3FORMS_KEY: ${{ vars.WEB3FORMS_KEY }}
         run: npm run build
 
@@ -45,6 +46,7 @@ jobs:
         env:
           VITE_SITE_URL: ${{ vars.SITE_URL || env.SITE_URL }}
           VITE_GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          VITE_BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
         run: node scripts/ci/verify-build.mjs client/dist
 
       - uses: actions/upload-artifact@v7

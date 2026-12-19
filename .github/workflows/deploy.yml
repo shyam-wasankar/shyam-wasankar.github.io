@@ -52,6 +52,7 @@ jobs:
           VITE_SITE_URL: ${{ vars.SITE_URL || steps.site.outputs.url }}
           VITE_GITHUB_URL: https://github.com/${{ github.repository_owner }}
           VITE_GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          VITE_BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
           VITE_CONTACT_ENDPOINT: ${{ vars.CONTACT_ENDPOINT }}
           VITE_WEB3FORMS_KEY: ${{ vars.WEB3FORMS_KEY }}
         run: |

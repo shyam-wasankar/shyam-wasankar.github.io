@@ -12,7 +12,7 @@ function Stat({ item, start }) {
   return (
     <motion.li variants={fadeUp} className="flex flex-col gap-4 px-2 py-8 sm:px-8 lg:py-2">
       <Icon name={item.icon} size={22} className="text-sage" />
-      <p className="font-serif text-[2.9rem] leading-none text-ink tabular-nums sm:text-[3.4rem]">
+      <p className="font-serif text-[2.9rem] leading-none text-ink tabular-nums sm:text-[3.4rem]" suppressHydrationWarning>
         {item.text ?? n}<span className="text-sage">{item.suffix}</span>
       </p>
       <p className="text-[14px] font-medium uppercase tracking-[0.12em] text-mute">{item.label}</p>

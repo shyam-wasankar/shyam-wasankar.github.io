@@ -34,7 +34,7 @@ export default function AboutSection() {
                   <Icon name={f.icon} size={19} />
                 </span>
                 <div>
-                  <h3 className="font-serif text-[1.35rem] leading-tight text-ink"><span className="mr-2 font-mono text-[11px] text-sage">0{i + 1}</span>{f.title}</h3>
+                  <h3 className="font-serif text-[1.35rem] leading-tight text-ink"><span className="mr-2 font-mono text-[11px] text-sage-ink">0{i + 1}</span>{f.title}</h3>
                   <p className="mt-1.5 text-[14.5px] leading-relaxed text-mute">{f.text}</p>
                 </div>
               </motion.li>

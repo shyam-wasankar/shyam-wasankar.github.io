@@ -30,7 +30,7 @@ export default function Footer() {
           </nav>
         </div>
         <div className="mt-14 flex flex-col-reverse items-start justify-between gap-4 border-t border-ivory/15 pt-6 text-[13px] text-ivory/60 sm:flex-row sm:items-center">
-          <span>© {new Date().getFullYear()} Shyam Rajendra Wasankar. All rights reserved.</span>
+          <span suppressHydrationWarning>© {new Date().getFullYear()} Shyam Rajendra Wasankar. All rights reserved.</span>
           <a href="#home" className="inline-flex items-center gap-2 text-ivory/80 transition hover:text-ivory">
             Back to top <span className="grid h-8 w-8 place-items-center rounded-full border border-ivory/25"><ArrowUp size={14} /></span>
           </a>

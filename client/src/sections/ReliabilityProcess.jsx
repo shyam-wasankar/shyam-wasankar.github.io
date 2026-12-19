@@ -25,7 +25,7 @@ export default function ReliabilityProcess() {
                     <Icon name={p.icon} size={24} />
                   </span>
                   <div className="lg:mt-4 lg:text-center">
-                    <p className="font-mono text-[11px] text-sage">{p.step}</p>
+                    <p className="font-mono text-[11px] text-sage-ink">{p.step}</p>
                     <h3 className="font-serif text-[1.7rem] leading-tight text-ink">{p.title}</h3>
                   </div>
                 </div>
@@ -34,7 +34,7 @@ export default function ReliabilityProcess() {
                   <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-mute">In my role today</p>
                   <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink">{p.today}</p>
                   <div className="my-3 h-px bg-line" />
-                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-sage">Growing toward</p>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-sage-ink">Growing toward</p>
                   <p className="mt-1.5 text-[13.5px] leading-relaxed text-mute">{p.next}</p>
                 </div>
               </motion.li>

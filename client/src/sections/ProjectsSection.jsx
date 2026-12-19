@@ -64,7 +64,7 @@ export default function ProjectsSection() {
                 <div aria-hidden="true" className="dot-grid absolute inset-0 opacity-50" />
                 <div className="absolute inset-0 p-6 transition-transform duration-500 group-hover:scale-[1.03]">{illustrations[p.illustration]}</div>
                 <span className="absolute left-5 top-5"><StatusLabel status={p.status} className="bg-card" /></span>
-                <span className="absolute right-5 top-5 font-mono text-[11px] text-sage">0{i + 1}</span>
+                <span className="absolute right-5 top-5 font-mono text-[11px] text-sage-ink">0{i + 1}</span>
               </div>
               <div className="flex flex-1 flex-col p-7">
                 <h3 className="font-serif text-[1.75rem] leading-tight text-ink">{p.title}</h3>

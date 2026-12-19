@@ -17,6 +17,8 @@ function CircleBadge() {
   );
 }
 
+const INSTANT = { duration: 0 };
+
 function Composition() {
   const reduce = useReducedMotion();
   return (
@@ -28,14 +30,19 @@ function Composition() {
 
       {/* main arch frame */}
       <motion.figure
-        initial={reduce ? false : { clipPath: 'inset(100% 0% 0% 0% round 999px 999px 28px 28px)' }}
+        initial={{ clipPath: 'inset(100% 0% 0% 0% round 999px 999px 28px 28px)' }}
         animate={{ clipPath: 'inset(0% 0% 0% 0% round 999px 999px 28px 28px)' }}
-        transition={{ duration: 1.3, ease: EASE, delay: 0.2 }}
+        transition={reduce ? INSTANT : { duration: 1.3, ease: EASE, delay: 0.2 }}
         className="grain relative aspect-[4/5] overflow-hidden ring-1 ring-line rounded-b-[28px] rounded-t-[999px] bg-[radial-gradient(120%_90%_at_30%_15%,#5C6E63_0%,#35463E_55%,#26332D_100%)]"
       >
         {profile.portrait ? (
           <picture>
-            <source srcSet={`${import.meta.env.BASE_URL}${profile.portrait.replace(/\.jpe?g$/, '.webp')}`} type="image/webp" />
+            <source
+              type="image/webp"
+              srcSet={[480, 720].map((w) => `${import.meta.env.BASE_URL}${profile.portrait.replace(/\.jpe?g$/, `-${w}.webp`)} ${w}w`)
+                .concat(`${import.meta.env.BASE_URL}${profile.portrait.replace(/\.jpe?g$/, '.webp')} 960w`).join(', ')}
+              sizes="(min-width: 530px) 470px, calc(100vw - 40px)"
+            />
             <img
               src={`${import.meta.env.BASE_URL}${profile.portrait}`}
               alt={`Portrait of ${profile.name}`}
@@ -52,7 +59,7 @@ function Composition() {
               <path d="M40 390 C 120 370, 170 405, 230 380 S 320 350, 360 368" fill="none" stroke="#F7F7F4" strokeOpacity="0.08" strokeWidth="1.2" />
             </svg>
             <motion.span
-              initial={reduce ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 0.9, ease: EASE }}
+              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? INSTANT : { duration: 1, delay: 0.9, ease: EASE }}
               className="absolute inset-x-0 top-[24%] text-center font-serif text-[9.5rem] leading-none text-ivory/95 sm:text-[11rem]" aria-hidden="true">
               S<em className="text-[#C9D3C6]">W</em>
             </motion.span>
@@ -64,14 +71,14 @@ function Composition() {
       </motion.figure>
 
       {/* circular badge */}
-      <motion.div initial={reduce ? false : { opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 1.1, ease: EASE }}
+      <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={reduce ? INSTANT : { duration: 0.8, delay: 1.1, ease: EASE }}
         className="absolute -left-5 bottom-[18%] grid h-28 w-28 place-items-center rounded-full border border-line bg-card shadow-[0_20px_40px_-24px_rgba(37,43,43,.45)] sm:-left-10 sm:h-32 sm:w-32">
         <div className="absolute inset-1.5"><CircleBadge /></div>
         <span className="font-serif text-2xl text-forest">↗</span>
       </motion.div>
 
       {/* current role card */}
-      <motion.div initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 1.25, ease: EASE }}
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? INSTANT : { duration: 0.8, delay: 1.25, ease: EASE }}
         className="absolute -right-2 bottom-8 w-[200px] rounded-2xl border border-line bg-card/95 p-4 shadow-[0_24px_50px_-28px_rgba(37,43,43,.5)] backdrop-blur sm:-right-8 sm:w-[220px]">
         <p className="mono-label flex items-center gap-2"><span className="relative flex h-2 w-2"><span className="absolute h-full w-full animate-ping rounded-full bg-sage/60" /><span className="relative h-2 w-2 rounded-full bg-sage" /></span>Currently</p>
         <p className="mt-2 text-[14.5px] font-semibold leading-snug text-ink">Tata Consultancy Services</p>
@@ -86,7 +93,7 @@ export default function HeroSection() {
     <section id="home" aria-labelledby="hero-name" className="relative overflow-hidden pb-16 pt-32 sm:pt-36 lg:pb-24 lg:pt-40">
       <div aria-hidden="true" className="pointer-events-none absolute left-0 right-0 top-[72px] h-px bg-line" />
       <div className="page-x grid items-center gap-16 lg:grid-cols-[1.12fr_0.88fr] lg:gap-10">
-        <motion.div variants={stagger(0.09, 0.1)} initial="hidden" animate="show">
+        <motion.div variants={stagger(0.09, 0.1)} initial={false} animate="show">
           <motion.p variants={fadeUp} className="eyebrow">{profile.eyebrow}</motion.p>
 
           <motion.p variants={fadeUp} className="mt-6 font-serif text-[3.4rem] leading-[0.98] tracking-tight text-ink xs:text-[4rem] sm:text-[5.2rem] xl:text-[6.2rem]">
@@ -100,7 +107,7 @@ export default function HeroSection() {
             <h1 id="hero-name" className="font-sans text-[1.2rem] font-normal leading-snug text-ink sm:text-[1.35rem]">
               Hi, I&apos;m <strong className="font-semibold">{profile.name}</strong>.
             </h1>
-            <p className="mt-1.5 text-[14.5px] font-medium text-sage">{profile.title} <span className="text-line">|</span> {profile.aspiration}</p>
+            <p className="mt-1.5 text-[14.5px] font-medium text-sage-ink">{profile.title} <span className="text-line">|</span> {profile.aspiration}</p>
             <p className="mt-4 text-[15.5px] leading-relaxed text-mute sm:text-base">{profile.intro}</p>
           </motion.div>
 

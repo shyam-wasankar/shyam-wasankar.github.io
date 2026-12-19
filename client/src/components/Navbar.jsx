@@ -30,8 +30,8 @@ export default function Navbar() {
     <>
       <header className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300 ${scrolled ? 'border-line bg-ivory/90 backdrop-blur-md' : 'border-transparent bg-ivory/0'}`}>
         <nav aria-label="Primary" className="page-x flex h-[72px] items-center justify-between gap-6">
-          <a href="#home" className="group flex items-center gap-3" aria-label="Shyam Wasankar — home">
-            <span className="grid h-10 w-10 place-items-center rounded-full border border-forest/30 font-serif text-[17px] text-forest transition group-hover:bg-forest group-hover:text-ivory">SW</span>
+          <a href="#home" className="group flex items-center gap-3">
+            <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full border border-forest/30 font-serif text-[17px] text-forest transition group-hover:bg-forest group-hover:text-ivory">SW</span>
             <span className="text-[15px] font-semibold tracking-tight text-ink">Shyam Wasankar</span>
           </a>
 

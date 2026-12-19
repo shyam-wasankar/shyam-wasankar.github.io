@@ -14,7 +14,7 @@ export const profile = {
   name: 'Shyam Rajendra Wasankar',
   shortName: 'Shyam Wasankar',
   initials: 'SW',
-  eyebrow: 'Site Reliability Engineer',
+  eyebrow: 'Aspiring Site Reliability Engineer',
   headline: 'Build. Monitor. Scale.',
   subheadline: 'Engineering Reliable Systems for a Better Tomorrow.',
   title: 'Application Support & Maintenance Engineer',

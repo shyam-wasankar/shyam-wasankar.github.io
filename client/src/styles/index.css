@@ -22,7 +22,7 @@
   .page-x { @apply mx-auto w-full max-w-page px-5 sm:px-8 lg:px-12; }
   .section { @apply relative py-20 sm:py-28 lg:py-32; }
 
-  .eyebrow { @apply inline-flex items-center gap-3 font-sans text-[11.5px] font-semibold uppercase tracking-[0.24em] text-sage; }
+  .eyebrow { @apply inline-flex items-center gap-3 font-sans text-[11.5px] font-semibold uppercase tracking-[0.24em] text-sage-ink; }
   .eyebrow::before { content: ''; @apply h-px w-8 bg-sage; }
 
   .mono-label { @apply font-mono text-[11px] uppercase tracking-[0.14em] text-mute; }

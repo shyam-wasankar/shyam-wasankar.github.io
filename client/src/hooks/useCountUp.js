@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { animate, useReducedMotion } from 'framer-motion';
 
-/** Animates a number from 0 → target once `start` becomes true. */
+/**
+ * Animates a number from 0 → target once `start` becomes true.
+ * Starts at the real target so the pre-rendered HTML (and hydration) shows the actual figure, never "0".
+ */
 export default function useCountUp(target, { start = true, duration = 2, decimals = 0 } = {}) {
   const reduce = useReducedMotion();
-  const [value, setValue] = useState(reduce ? target : 0);
+  const [value, setValue] = useState(target);
 
   useEffect(() => {
     if (!start) return;

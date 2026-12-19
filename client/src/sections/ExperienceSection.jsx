@@ -48,7 +48,7 @@ export default function ExperienceSection() {
                   <div className="card card-hover p-6">
                     <div className="flex items-baseline justify-between gap-4">
                       <h4 className="font-serif text-[1.45rem] leading-tight text-ink">{r.title}</h4>
-                      <span className="font-mono text-[11px] text-sage">{String(i + 1).padStart(2, '0')}</span>
+                      <span className="font-mono text-[11px] text-sage-ink">{String(i + 1).padStart(2, '0')}</span>
                     </div>
                     <ul className="mt-3 space-y-1.5">
                       {r.points.map((p) => (
