@@ -39,7 +39,7 @@ Every resource that supports tags carries `Project=portfolio` (stack tag plus ex
 | 2 cache policies | `/assets/*`: 1 year. Everything else: honours `Cache-Control`, at most 1 hour at the edge. |
 | Response headers policy | HSTS (1 year), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Robots-Tag: noindex`. |
 | GitHub OIDC provider | Trusts `token.actions.githubusercontent.com` with audience `sts.amazonaws.com`. |
-| IAM deploy role | Assumable only by `repo:shyam-wasankar/shyam-wasankar.github.io:ref:refs/heads/main`. |
+| IAM deploy role | Assumable only by GitHub OIDC tokens whose `sub` is `repo:shyam-wasankar@337692742/shyam-wasankar.github.io@1488940846:ref:refs/heads/main` (main branch of this repo only). |
 | AWS Budget | $20/month, email alerts at **$5** and **$20** of actual usage (credits excluded). |
 
 ## Decisions
@@ -57,7 +57,10 @@ regions.
 **OIDC instead of access keys.** GitHub Actions gets a signed, short-lived token per run and
 exchanges it for 1-hour credentials. Nothing secret is stored in GitHub. The trust policy matches
 the token's `sub` claim exactly, so forks, pull requests and other branches cannot assume the
-role. The role's policy is least privilege:
+role. This repository uses GitHub's **immutable subject** format
+(`repo:<owner>@<owner-id>/<repo>@<repo-id>:ref:refs/heads/main`), so even a renamed account or a
+re-created repository with the same name cannot assume the role; `deploy-infra.sh` reads the
+current subject from the GitHub API. The role's policy is least privilege:
 
 - `s3:ListBucket` on the bucket, `s3:GetObject/PutObject/DeleteObject` on its objects
 - `cloudfront:CreateInvalidation` and `cloudfront:GetInvalidation` on this distribution only

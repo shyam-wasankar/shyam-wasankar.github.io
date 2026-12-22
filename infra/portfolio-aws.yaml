@@ -13,16 +13,19 @@ Metadata:
   AWS::CloudFormation::Interface:
     ParameterGroups:
       - Label: { default: GitHub deploy access }
-        Parameters: [GitHubRepository, GitHubBranch]
+        Parameters: [GitHubSubjectPrefix, GitHubBranch]
       - Label: { default: Cost guardrail }
         Parameters: [BudgetAlertEmail]
 
 Parameters:
-  GitHubRepository:
+  GitHubSubjectPrefix:
     Type: String
-    Default: shyam-wasankar/shyam-wasankar.github.io
-    AllowedPattern: '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
-    Description: owner/repo allowed to assume the deploy role.
+    # This repository uses GitHub's immutable OIDC subjects (owner and repo IDs included), so a
+    # renamed or re-created repository with the same name cannot assume the role.
+    # deploy-infra.sh reads the current value from the GitHub API (actions/oidc/customization/sub).
+    Default: repo:shyam-wasankar@337692742/shyam-wasankar.github.io@1488940846
+    AllowedPattern: '^repo:[A-Za-z0-9_.@-]+/[A-Za-z0-9_.@-]+$'
+    Description: Repository part of the GitHub OIDC token's sub claim (sub_claim_prefix).
   GitHubBranch:
     Type: String
     Default: main
@@ -273,7 +276,7 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub 'repo:${GitHubRepository}:ref:refs/heads/${GitHubBranch}'
+                token.actions.githubusercontent.com:sub: !Sub '${GitHubSubjectPrefix}:ref:refs/heads/${GitHubBranch}'
       Policies:
         - PolicyName: deploy-site
           PolicyDocument:
