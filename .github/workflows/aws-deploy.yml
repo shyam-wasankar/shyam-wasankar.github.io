@@ -1,0 +1,114 @@
+name: Deploy copy to AWS (S3 + CloudFront)
+
+# Learning project: deploys the same build to a private S3 bucket behind CloudFront.
+# GitHub Pages (deploy.yml) stays the main, indexed site; this copy sends X-Robots-Tag: noindex.
+#
+# Authentication: GitHub OIDC -> IAM role (no access keys stored in GitHub).
+# Configuration lives in repository variables, set from the CloudFormation stack outputs:
+#   AWS_DEPLOY_ROLE_ARN, AWS_S3_BUCKET, AWS_CLOUDFRONT_DISTRIBUTION_ID (and optional AWS_REGION).
+# When AWS_DEPLOY_ROLE_ARN is not set (for example after teardown) the job is skipped.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # lets the job request a GitHub OIDC token for AWS
+
+concurrency:
+  group: aws-deploy
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://shyam-wasankar.github.io
+
+jobs:
+  deploy:
+    name: Build and deploy to S3 + CloudFront
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      # Same VITE_SITE_URL as GitHub Pages, so canonical, Open Graph tags and the sitemap
+      # keep pointing at https://shyam-wasankar.github.io.
+      - name: Install & build
+        working-directory: client
+        env:
+          VITE_BASE: /
+          VITE_SITE_URL: ${{ vars.SITE_URL || env.SITE_URL }}
+          VITE_GITHUB_URL: https://github.com/${{ github.repository_owner }}
+          VITE_GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          VITE_BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
+          VITE_CONTACT_ENDPOINT: ${{ vars.CONTACT_ENDPOINT }}
+          VITE_WEB3FORMS_KEY: ${{ vars.WEB3FORMS_KEY }}
+        run: |
+          npm ci
+          npm run build
+
+      - name: Verify build
+        env:
+          VITE_SITE_URL: ${{ vars.SITE_URL || env.SITE_URL }}
+          VITE_GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          VITE_BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
+        run: node scripts/ci/verify-build.mjs client/dist
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
+          role-session-name: portfolio-deploy-${{ github.run_id }}
+
+      # Order matters: hashed assets first, so the new index.html never points at a missing file;
+      # then the un-hashed files; stale files are removed last.
+      - name: Upload to S3
+        env:
+          BUCKET: ${{ vars.AWS_S3_BUCKET }}
+        run: |
+          set -euo pipefail
+          aws s3 sync client/dist/assets "s3://${BUCKET}/assets" \
+            --cache-control "public, max-age=31536000, immutable" --no-progress
+          aws s3 sync client/dist "s3://${BUCKET}" --exclude "assets/*" \
+            --cache-control "public, max-age=0, s-maxage=300, must-revalidate" --no-progress
+          # The CLI does not know this extension; give the manifest its real type.
+          aws s3 cp client/dist/site.webmanifest "s3://${BUCKET}/site.webmanifest" \
+            --content-type "application/manifest+json" \
+            --cache-control "public, max-age=0, s-maxage=300, must-revalidate" --no-progress
+          aws s3 sync client/dist "s3://${BUCKET}" --delete --no-progress
+
+      # Only un-hashed files need clearing; /assets/* names change whenever their content does.
+      - name: Invalidate CloudFront cache for un-hashed files
+        env:
+          DISTRIBUTION_ID: ${{ vars.AWS_CLOUDFRONT_DISTRIBUTION_ID }}
+        run: |
+          set -euo pipefail
+          mapfile -t PATHS < <(cd client/dist && find . -type f ! -path './assets/*' | sed 's|^\.||' | sort)
+          PATHS=("/" "${PATHS[@]}")
+          echo "Invalidating ${#PATHS[@]} paths: ${PATHS[*]}"
+          ID=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" \
+            --paths "${PATHS[@]}" --query 'Invalidation.Id' --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION_ID" --id "$ID"
+          echo "Invalidation $ID completed."
+
+      - name: Smoke test
+        if: vars.AWS_CLOUDFRONT_URL != ''
+        env:
+          URL: ${{ vars.AWS_CLOUDFRONT_URL }}
+        run: |
+          set -euo pipefail
+          headers=$(curl -sSI --fail "$URL/")
+          echo "$headers"
+          grep -qi '^x-robots-tag: noindex' <<<"$headers"
+          grep -qi '^strict-transport-security:' <<<"$headers"
+          curl -sS --fail "$URL/" | grep -q '<link rel="canonical" href="https://shyam-wasankar.github.io/"'
+          echo "### AWS copy deployed: $URL" >> "$GITHUB_STEP_SUMMARY"

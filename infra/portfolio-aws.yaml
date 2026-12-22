@@ -1,0 +1,346 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Learning-project copy of the shyam-wasankar.github.io portfolio on AWS. A private S3 bucket
+  (versioned, Block Public Access on) is served only through a CloudFront distribution using
+  Origin Access Control, with security headers and X-Robots-Tag noindex so search engines keep
+  indexing GitHub Pages, not this copy. GitHub Actions deploys through an OIDC role limited to
+  this bucket and this distribution. A monthly AWS Budget emails at $5 and $20 of usage.
+  Built to stay inside the AWS Free plan and to be deleted cleanly (scripts/aws/teardown.sh).
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: { default: GitHub deploy access }
+        Parameters: [GitHubRepository, GitHubBranch]
+      - Label: { default: Cost guardrail }
+        Parameters: [BudgetAlertEmail]
+
+Parameters:
+  GitHubRepository:
+    Type: String
+    Default: shyam-wasankar/shyam-wasankar.github.io
+    AllowedPattern: '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+    Description: owner/repo allowed to assume the deploy role.
+  GitHubBranch:
+    Type: String
+    Default: main
+    AllowedPattern: '^[A-Za-z0-9_./-]+$'
+    Description: The only branch whose workflows may assume the deploy role.
+  BudgetAlertEmail:
+    Type: String
+    AllowedPattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+    Description: Email address for the $5 and $20 budget alerts. Passed at deploy time, never committed.
+
+Resources:
+  # ---------------------------------------------------------------- storage
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    # The bucket only holds build output that CI recreates on every push, so the stack may delete
+    # it; teardown.sh empties every object version first.
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Private origin for the built Vite site; CloudFront is the only reader.
+        must:
+          - All four Block Public Access settings stay true; the site is never served from S3 directly.
+          - Versioning stays enabled so a bad deploy can be rolled back from previous object versions.
+          - Contents are disposable build output, so DeletionPolicy Delete is intentional (clean teardown).
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+            BucketKeyEnabled: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-old-versions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 7
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+            ExpiredObjectDeleteMarker: true
+      Tags:
+        - { Key: Project, Value: portfolio }
+
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Grants read access to this one CloudFront distribution (OAC) and refuses plain HTTP.
+        must:
+          - The Allow statement stays scoped by AWS:SourceArn to this distribution only.
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowCloudFrontReadViaOAC
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub '${SiteBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt SiteBucket.Arn
+              - !Sub '${SiteBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  # ---------------------------------------------------------------- CDN
+  OriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-oac'
+        Description: Signs CloudFront requests to the private portfolio bucket.
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # index.html, 404.html, robots.txt, etc.: CloudFront keeps them at most 5 minutes (the upload sets
+  # s-maxage=300) and every deploy invalidates them, so a push is live within seconds.
+  HtmlCachePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub '${AWS::StackName}-short-cache'
+        Comment: Un-hashed files - honour origin Cache-Control, at most 1 hour at the edge.
+        MinTTL: 0
+        DefaultTTL: 300
+        MaxTTL: 3600
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingGzip: true
+          EnableAcceptEncodingBrotli: true
+          CookiesConfig: { CookieBehavior: none }
+          HeadersConfig: { HeaderBehavior: none }
+          QueryStringsConfig: { QueryStringBehavior: none }
+
+  # Hashed build output (/assets/*) never changes under the same name: cache for a year.
+  AssetsCachePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub '${AWS::StackName}-immutable-assets'
+        Comment: Content-hashed files under /assets/ - cache for 1 year.
+        MinTTL: 31536000
+        DefaultTTL: 31536000
+        MaxTTL: 31536000
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingGzip: true
+          EnableAcceptEncodingBrotli: true
+          CookiesConfig: { CookieBehavior: none }
+          HeadersConfig: { HeaderBehavior: none }
+          QueryStringsConfig: { QueryStringBehavior: none }
+
+  SecurityHeadersPolicy:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Security headers for every response, plus X-Robots-Tag noindex for this duplicate copy.
+        must:
+          - X-Robots-Tag noindex stays on every response; GitHub Pages is the canonical, indexed site.
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub '${AWS::StackName}-security-headers'
+        Comment: HSTS, nosniff, frame DENY, referrer policy, X-Robots-Tag noindex.
+        SecurityHeadersConfig:
+          StrictTransportSecurity:
+            AccessControlMaxAgeSec: 31536000
+            IncludeSubdomains: true
+            Override: true
+          ContentTypeOptions:
+            Override: true
+          FrameOptions:
+            FrameOption: DENY
+            Override: true
+          ReferrerPolicy:
+            ReferrerPolicy: strict-origin-when-cross-origin
+            Override: true
+        CustomHeadersConfig:
+          Items:
+            - Header: X-Robots-Tag
+              Value: noindex
+              Override: true
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: HTTPS front door for the private bucket, using the default *.cloudfront.net certificate.
+        must:
+          - The S3 origin keeps the OAC and an empty OriginAccessIdentity (no legacy OAI, no public bucket).
+          - Missing files return /404.html with a real 404 status; the site has no client-side routes.
+    Properties:
+      DistributionConfig:
+        Comment: Portfolio copy (learning project) - GitHub Pages stays the main site
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: PriceClass_200
+        DefaultRootObject: index.html
+        Origins:
+          - Id: site-bucket
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: site-bucket
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: !Ref HtmlCachePolicy
+          ResponseHeadersPolicyId: !Ref SecurityHeadersPolicy
+        CacheBehaviors:
+          - PathPattern: /assets/*
+            TargetOriginId: site-bucket
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: !Ref AssetsCachePolicy
+            ResponseHeadersPolicyId: !Ref SecurityHeadersPolicy
+        # Without s3:ListBucket, S3 answers 403 for a missing key; show the site's 404 page instead.
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 404
+            ResponsePagePath: /404.html
+            ErrorCachingMinTTL: 60
+          - ErrorCode: 404
+            ResponseCode: 404
+            ResponsePagePath: /404.html
+            ErrorCachingMinTTL: 60
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+      Tags:
+        - { Key: Project, Value: portfolio }
+
+  # ---------------------------------------------------------------- CI/CD access
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Lets GitHub Actions exchange its short-lived OIDC token for AWS credentials (no stored keys).
+        must:
+          - Only one provider for token.actions.githubusercontent.com may exist per account.
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+      Tags:
+        - { Key: Project, Value: portfolio }
+
+  GitHubDeployRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Role assumed by the AWS deploy workflow to upload the site and invalidate the cache.
+        must:
+          - Trust stays limited to one repository and one branch (token sub claim, exact match).
+          - Permissions stay limited to this bucket and this distribution; no wildcards on resources.
+    Properties:
+      Description: GitHub Actions deploy role for the portfolio copy (OIDC, main branch only).
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOidcProvider
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub 'repo:${GitHubRepository}:ref:refs/heads/${GitHubBranch}'
+      Policies:
+        - PolicyName: deploy-site
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ListSiteBucket
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt SiteBucket.Arn
+              - Sid: WriteSiteObjects
+                Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub '${SiteBucket.Arn}/*'
+              - Sid: InvalidateDistribution
+                Effect: Allow
+                Action: [cloudfront:CreateInvalidation, cloudfront:GetInvalidation]
+                Resource: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+      Tags:
+        - { Key: Project, Value: portfolio }
+
+  # ---------------------------------------------------------------- cost guardrail
+  MonthlyBudget:
+    Type: AWS::Budgets::Budget
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Emails before usage grows; credits are excluded so alerts fire even while credits pay the bill.
+    Properties:
+      Budget:
+        BudgetName: !Sub '${AWS::StackName}-monthly'
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: 20
+          Unit: USD
+        CostTypes:
+          IncludeCredit: false
+          IncludeRefund: false
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: ABSOLUTE_VALUE
+            Threshold: 5
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetAlertEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: ABSOLUTE_VALUE
+            Threshold: 20
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetAlertEmail
+      ResourceTags:
+        - { Key: Project, Value: portfolio }
+
+Outputs:
+  BucketName:
+    Description: Private bucket that holds the built site (repo variable AWS_S3_BUCKET).
+    Value: !Ref SiteBucket
+  DistributionId:
+    Description: CloudFront distribution ID (repo variable AWS_CLOUDFRONT_DISTRIBUTION_ID).
+    Value: !Ref Distribution
+  SiteUrl:
+    Description: Public HTTPS URL of the AWS copy.
+    Value: !Sub 'https://${Distribution.DomainName}'
+  DeployRoleArn:
+    Description: Role for GitHub Actions (repo variable AWS_DEPLOY_ROLE_ARN).
+    Value: !GetAtt GitHubDeployRole.Arn
