@@ -7,13 +7,17 @@ import path from 'node:path';
 
 const require = createRequire(import.meta.url);
 
-/** Date of the last git commit (YYYY-MM-DD): when the content last changed. Falls back to today. */
+/**
+ * When the content last changed: the last git commit's time as a full ISO 8601 date-time with timezone
+ * (e.g. 2026-12-19T15:45:12+05:30). Google requires a date-time, not a bare date, for ProfilePage dateModified.
+ * Falls back to the build time (UTC).
+ */
 function lastModified() {
   try {
-    return execSync('git log -1 --format=%cs', { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
-  } catch {
-    return new Date().toISOString().slice(0, 10);
-  }
+    const iso = execSync('git log -1 --format=%cI', { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}([+-]\d{2}:\d{2}|Z)$/.test(iso)) return iso;
+  } catch { /* not a git checkout */ }
+  return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
 /** Renders the real React app to static HTML, so crawlers and link previews get the full page without running JS. */
@@ -83,7 +87,7 @@ function seo(env, base) {
       isSsrBuild = Boolean(config.build.ssr);
     },
     transformIndexHtml(html, ctx) {
-      let out = html.replaceAll('%BUILD_LASTMOD%', lastmod);
+      let out = html.replaceAll('%BUILD_LASTMOD%', lastmod); // JSON-LD dateModified: full date-time
       if (!env.VITE_GOOGLE_SITE_VERIFICATION) out = out.replace(/\s*<meta name="google-site-verification"[^>]*>/, '');
       if (!env.VITE_BING_SITE_VERIFICATION) out = out.replace(/\s*<meta name="msvalidate.01"[^>]*>/, '');
       if (!env.VITE_GITHUB_URL) out = out.replace(/,\s*"%VITE_GITHUB_URL%"/, '');
@@ -107,7 +111,7 @@ function seo(env, base) {
 
       fs.writeFileSync(
         path.join(dist, 'sitemap.xml'),
-        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${site}/</loc><lastmod>${lastmod}</lastmod></url>\n</urlset>\n`,
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${site}/</loc><lastmod>${lastmod.slice(0, 10)}</lastmod></url>\n</urlset>\n`,
       );
       fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`);
       fs.writeFileSync(path.join(dist, '404.html'), notFoundPage(base, 'Shyam Rajendra Wasankar'));

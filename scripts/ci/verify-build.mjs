@@ -36,6 +36,9 @@ if (fs.existsSync(path.join(dist, 'index.html'))) {
     try { const data = JSON.parse(json); ok(`JSON-LD parses (${(data['@graph'] || [data]).map((n) => n['@type']).join(', ')})`); }
     catch (e) { fail(`JSON-LD is invalid: ${e.message}`); }
   }
+  // Google rejects a bare date here: ProfilePage dateModified must be a full ISO 8601 date-time with timezone
+  const modified = html.match(/"dateModified":\s*"([^"]*)"/)?.[1];
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}([+-]\d{2}:\d{2}|Z)$/.test(modified || '') ? ok(`dateModified is an ISO 8601 date-time (${modified})`) : fail(`dateModified must be a date-time with timezone, got "${modified}"`);
 
   // 4. Search-engine verification tags, only checked when a code is configured
   if (process.env.VITE_GOOGLE_SITE_VERIFICATION) {
