@@ -52,7 +52,10 @@ for v in AWS_DEPLOY_ROLE_ARN AWS_S3_BUCKET AWS_CLOUDFRONT_DISTRIBUTION_ID AWS_CL
 done
 
 echo "Remaining resources tagged Project=portfolio (should be none):"
-aws resourcegroupstaggingapi get-resources --region "$REGION" --tag-filters Key=Project,Values=portfolio \
-  --query 'ResourceTagMappingList[].ResourceARN' --output text
-aws resourcegroupstaggingapi get-resources --region us-east-1 --tag-filters Key=Project,Values=portfolio \
-  --query 'ResourceTagMappingList[].ResourceARN' --output text
+# us-east-1 lists global resources (CloudFront, IAM). Some accounts' organization policies block
+# this search there; then check the CloudFormation console or the stack's resource list instead.
+for r in "$REGION" us-east-1; do
+  aws resourcegroupstaggingapi get-resources --region "$r" --tag-filters Key=Project,Values=portfolio \
+    --query 'ResourceTagMappingList[].ResourceARN' --output text 2>/dev/null \
+    || echo "(tag search not allowed in $r)"
+done
