@@ -22,7 +22,7 @@ export const profile = {
   intro:
     "I'm an Application Support & Maintenance Engineer at Tata Consultancy Services, passionate about production reliability, application monitoring, incident management, and modern cloud technologies. I enjoy troubleshooting complex production issues and continuously expanding my knowledge of Site Reliability Engineering and DevOps.",
   company: 'Tata Consultancy Services',
-  client: 'Grainger.com',
+  client: 'US-based industrial e-commerce client',
   location: 'Buldhana / Pune, Maharashtra, India',
   email: 'shyam.wasankar2602@gmail.com',
   phone: '+91 9503872129',
@@ -60,7 +60,7 @@ export const highlights = [
 export const about = {
   heading: 'Building Reliable Systems for a Better Tomorrow.',
   paragraphs: [
-    "I'm an Application Support & Maintenance Engineer at Tata Consultancy Services, supporting enterprise e-commerce applications for Grainger.com.",
+    "I'm an Application Support & Maintenance Engineer at Tata Consultancy Services, supporting a US-based industrial e-commerce client.",
     'My experience includes production monitoring, incident management, troubleshooting, root cause analysis, application maintenance, and collaborating with cross-functional teams to maintain application reliability.',
     "I'm passionate about Site Reliability Engineering, cloud technologies, containerization, automation, and modern DevOps practices.",
   ],

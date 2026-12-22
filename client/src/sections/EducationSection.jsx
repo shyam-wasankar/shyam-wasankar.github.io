@@ -25,7 +25,7 @@ export default function EducationSection() {
               <div aria-hidden="true" className="absolute -bottom-24 -right-6 h-64 w-64 rounded-full bg-mist" />
               <p className="relative inline-flex items-center gap-2 mono-label"><Award size={14} strokeWidth={1.5} className="text-sage" /> Academic score</p>
               <p className="relative mt-3 font-serif text-[4.2rem] leading-none text-forest sm:text-[5rem]">{e.score}</p>
-              <p className="relative mt-3 text-[14px] text-mute">Bachelor of Engineering, {e.period.split('–').pop().trim()}</p>
+              <p className="relative mt-3 text-[14px] text-mute">{e.cgpa && `CGPA ${e.cgpa} · `}Bachelor of Engineering, {e.period.split('–').pop().trim()}</p>
             </div>
           </motion.article>
         ))}

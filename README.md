@@ -1,6 +1,6 @@
 # Shyam Rajendra Wasankar — Premium Editorial Portfolio
 
-Personal portfolio of **Shyam Rajendra Wasankar**, Application Support & Maintenance Engineer (TCS · Grainger.com) and aspiring SRE & DevOps Engineer.
+Personal portfolio of **Shyam Rajendra Wasankar**, Application Support & Maintenance Engineer (TCS) and aspiring SRE & DevOps Engineer.
 
 An elegant, editorial-style SRE & DevOps portfolio (ivory, sage and forest green; DM Serif Display + Inter) built with **React + Vite + Tailwind CSS + Framer Motion**, plus a **Node.js / Express** contact API.
 

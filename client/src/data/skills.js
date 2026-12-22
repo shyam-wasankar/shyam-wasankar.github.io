@@ -5,6 +5,5 @@ export const skills = [
   { icon: 'Boxes', title: 'Containerization & Orchestration', text: 'From image builds to debugging restarting pods.', items: ['Docker', 'Docker Image Builds', 'Container Lifecycle', 'Kubernetes Pods', 'Deployments', 'Services', 'Scaling', 'Troubleshooting'] },
   { icon: 'Cloud', title: 'Cloud & CI/CD', text: 'Core AWS building blocks and delivery automation.', items: ['AWS EC2', 'AWS S3', 'AWS IAM', 'AWS CloudWatch', 'CI/CD Concepts', 'Automation'] },
   { icon: 'SquareTerminal', title: 'Operating Systems & Scripting', text: 'Where most investigations begin — the command line.', items: ['Linux', 'Ubuntu', 'Kali Linux', 'Bash', 'Python', 'Windows 10/11'] },
-  { icon: 'Network', title: 'Web Technologies & Networking', text: 'Understanding requests end to end.', items: ['HTML', 'CSS', 'JavaScript', 'HTTP/HTTPS', 'Network Troubleshooting', 'Application Connectivity'] },
   { icon: 'BriefcaseBusiness', title: 'Enterprise Tools', text: 'Ticketing, tracking and collaboration.', items: ['ServiceNow', 'Jira', 'Git', 'Microsoft Office'] },
 ];

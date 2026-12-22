@@ -3,7 +3,7 @@ export const experience = [
     company: 'Tata Consultancy Services (TCS)',
     role: 'Application Support & Maintenance Engineer',
     period: 'June 2024 – Present',
-    client: 'Grainger.com – Enterprise E-commerce Platform',
+    client: 'US-based industrial e-commerce client',
     location: 'Maharashtra, India',
     current: true,
     tools: ['Datadog', 'Splunk', 'Akamai', 'Kubernetes', 'Linux', 'ServiceNow', 'Jira'],

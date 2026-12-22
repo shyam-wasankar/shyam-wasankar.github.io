@@ -82,7 +82,7 @@ function Composition() {
         className="absolute -right-2 bottom-8 w-[200px] rounded-2xl border border-line bg-card/95 p-4 shadow-[0_24px_50px_-28px_rgba(37,43,43,.5)] backdrop-blur sm:-right-8 sm:w-[220px]">
         <p className="mono-label flex items-center gap-2"><span className="relative flex h-2 w-2"><span className="absolute h-full w-full animate-ping rounded-full bg-sage/60" /><span className="relative h-2 w-2 rounded-full bg-sage" /></span>Currently</p>
         <p className="mt-2 text-[14.5px] font-semibold leading-snug text-ink">Tata Consultancy Services</p>
-        <p className="mt-0.5 text-[13px] text-mute">Supporting {profile.client}</p>
+        <p className="mt-0.5 text-[13px] text-mute">Supporting a {profile.client}</p>
       </motion.div>
     </div>
   );

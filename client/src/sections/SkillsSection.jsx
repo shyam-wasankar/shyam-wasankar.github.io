@@ -20,7 +20,7 @@ export default function SkillsSection() {
           className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {skills.map((s, i) => (
             <motion.li key={s.title} variants={fadeUp}
-              className={`card card-hover group flex flex-col p-7 ${i === 0 ? 'lg:row-span-1' : ''} ${i === skills.length - 1 ? 'sm:col-span-2 lg:col-span-1' : ''}`}>
+              className={`card card-hover group flex flex-col p-7 ${i === 0 ? 'lg:row-span-1' : ''}`}>
               <div className="flex items-start justify-between">
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-mist text-forest transition group-hover:bg-forest group-hover:text-ivory">
                   <Icon name={s.icon} size={21} />
@@ -35,7 +35,7 @@ export default function SkillsSection() {
             </motion.li>
           ))}
           {/* closing editorial card */}
-          <motion.li variants={fadeUp} className="relative hidden overflow-hidden rounded-[22px] bg-forest p-7 text-ivory lg:col-span-2 lg:flex lg:flex-col lg:justify-between">
+          <motion.li variants={fadeUp} className="relative hidden overflow-hidden rounded-[22px] bg-forest p-7 text-ivory lg:col-span-3 lg:flex lg:flex-col lg:justify-between">
             <div aria-hidden="true" className="absolute -right-16 -top-16 h-56 w-56 rounded-full border border-ivory/10" />
             <div aria-hidden="true" className="absolute -right-4 -top-4 h-56 w-56 rounded-full border border-ivory/10" />
             <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-ivory/60">Currently deepening</p>
