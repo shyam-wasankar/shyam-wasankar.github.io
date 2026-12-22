@@ -110,5 +110,11 @@ jobs:
           echo "$headers"
           grep -qi '^x-robots-tag: noindex' <<<"$headers"
           grep -qi '^strict-transport-security:' <<<"$headers"
-          curl -sS --fail "$URL/" | grep -q '<link rel="canonical" href="https://shyam-wasankar.github.io/"'
+          if grep -qiE '^(server: AmazonS3|x-amz-version-id|x-amz-server-side-encryption)' <<<"$headers"; then
+            echo "S3 origin headers are exposed"; exit 1
+          fi
+          # Read the body fully first: grep -q exits early, which would break the pipe under pipefail.
+          body=$(curl -sS --fail "$URL/")
+          grep -q '<link rel="canonical" href="https://shyam-wasankar.github.io/"' <<<"$body"
+          grep -o '"dateModified": *"[^"]*"' <<<"$body"
           echo "### AWS copy deployed: $URL" >> "$GITHUB_STEP_SUMMARY"

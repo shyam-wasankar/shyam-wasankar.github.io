@@ -37,7 +37,7 @@ Every resource that supports tags carries `Project=portfolio` (stack tag plus ex
 | Origin Access Control | CloudFront signs requests to the bucket with SigV4. |
 | CloudFront distribution | Default `*.cloudfront.net` certificate, HTTP→HTTPS redirect, `index.html` root object, HTTP/2 + HTTP/3, compression, price class 200 (includes India). |
 | 2 cache policies | `/assets/*`: 1 year. Everything else: honours `Cache-Control`, at most 1 hour at the edge. |
-| Response headers policy | HSTS (1 year), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Robots-Tag: noindex`. |
+| Response headers policy | HSTS (1 year), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Robots-Tag: noindex`; removes `Server`, `x-amz-version-id` and `x-amz-server-side-encryption`. |
 | GitHub OIDC provider | Trusts `token.actions.githubusercontent.com` with audience `sts.amazonaws.com`. |
 | IAM deploy role | Assumable only by GitHub OIDC tokens whose `sub` is `repo:shyam-wasankar@337692742/shyam-wasankar.github.io@1488940846:ref:refs/heads/main` (main branch of this repo only). |
 | AWS Budget | $20/month, email alerts at **$5** and **$20** of actual usage (credits excluded). |

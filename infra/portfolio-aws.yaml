@@ -167,7 +167,7 @@ Resources:
     Properties:
       ResponseHeadersPolicyConfig:
         Name: !Sub '${AWS::StackName}-security-headers'
-        Comment: HSTS, nosniff, frame DENY, referrer policy, X-Robots-Tag noindex.
+        Comment: HSTS, nosniff, frame DENY, referrer policy, X-Robots-Tag noindex; hides S3 headers.
         SecurityHeadersConfig:
           StrictTransportSecurity:
             AccessControlMaxAgeSec: 31536000
@@ -186,6 +186,12 @@ Resources:
             - Header: X-Robots-Tag
               Value: noindex
               Override: true
+        # Do not reveal origin details (S3 server name, object version, encryption type).
+        RemoveHeadersConfig:
+          Items:
+            - Header: Server
+            - Header: x-amz-version-id
+            - Header: x-amz-server-side-encryption
 
   Distribution:
     Type: AWS::CloudFront::Distribution
