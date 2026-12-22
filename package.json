@@ -7,11 +7,9 @@
     "install:all": "npm install && npm --prefix client install && npm --prefix server install",
     "dev": "concurrently -k -n client,server -c cyan,green \"npm --prefix client run dev\" \"npm --prefix server run dev\"",
     "build": "npm --prefix client run build",
-    "start": "npm --prefix server start",
-    "resume": "node scripts/generate-resume.mjs"
+    "start": "npm --prefix server start"
   },
   "devDependencies": {
-    "concurrently": "^10.1.0",
-    "pdfkit": "^0.21.0"
+    "concurrently": "^10.1.0"
   }
 }
